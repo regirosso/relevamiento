@@ -33,7 +33,11 @@ input::placeholder{color:#5d7472}
 .arch{display:flex;align-items:center;gap:12px;margin-top:10px}.arch span{flex:1;overflow-wrap:anywhere;font-size:15px}
 .arch img{width:64px;height:64px;object-fit:cover;border-radius:6px}.ej{max-width:100%;border-radius:8px;margin-top:10px}
 button{font:inherit;font-weight:700;min-height:52px;padding:10px 20px;border-radius:8px;border:0;background:var(--ok);color:#fff;cursor:pointer}
-button:disabled{opacity:.6}button.sec{background:none;color:var(--bad);padding:8px}#enviar{width:100%;margin-top:20px;font-size:18px}
+button:disabled{opacity:.6}button.sec{background:none;color:var(--bad);padding:8px}.nav{display:flex;gap:10px;margin-top:20px}.nav button{flex:1;font-size:18px}button.bor{background:#fff;color:#14703a;border:1.5px solid var(--ok)}
+#estado #tabs{display:flex;gap:4px;max-width:640px;margin:8px auto -11px;overflow-x:auto;scrollbar-width:none;position:relative}#tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;display:flex;gap:7px;align-items:center;min-height:46px;padding:6px 11px;background:none;color:var(--mute);border-radius:0;border-bottom:4px solid transparent;font-size:15.5px;white-space:nowrap}
+.tab small{font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}.tab[aria-current]{color:var(--deep);border-color:var(--ok)}.tab.lista small{color:var(--ok);font-weight:900}.tab.mal,.tab.mal small{color:var(--bad)}
+.tab:focus-visible{outline-offset:-3px}h1+.mute{margin-bottom:18px}#error:empty{display:none}#error{margin-bottom:14px;font-weight:700}section>h2:first-child{margin-top:4px}
 main p:has(>button){margin-top:18px}progress{width:100%;height:14px;accent-color:var(--ok);margin:18px 0}
 @media(prefers-reduced-motion:reduce){#barra{transition:none}}
 </style></head><body>
@@ -118,7 +122,7 @@ main p:has(>button){margin-top:18px}progress{width:100%;height:14px;accent-color
 <path d="M120.9,161.8c1-0.1,1.9-0.2,2.9-0.2c1.1,0,2.1,0.1,3.1,0.2c-1-0.1-2.1-0.2-3.1-0.2
 	C122.8,161.6,121.9,161.7,120.9,161.8"/>
 </svg></div></header>
-<div id="estado"><div><span id="aviso" role="status">Cargando…</span><span id="cuenta"></span></div><i id="barra"></i></div><main id="app"></main>
+<div id="estado"><div><span id="aviso" role="status">Cargando…</span><span id="cuenta"></span></div><nav id="tabs" aria-label="Secciones" hidden></nav><i id="barra"></i></div><main id="app"></main>
 <script src="config.js"></script>
 <script>
 "use strict";
@@ -174,20 +178,37 @@ const guardar = () => (contar(), cola = cola.catch(() => {}).then(() => poner("r
 
 function pintar() {
   contar(); if (rel.estado !== "borrador") return pintarEnvio();
-  const app = $("app"), cf = rel.config;
-  app.replaceChildren(el("h1", { textContent: "Relevamiento Pre-Instalación" }),
-    el("p", { className: "mute", textContent: [cf.cliente, cf.maquina].filter(Boolean).join(" · ") }));
-  const nom = el("input", { type: "text", value: rel.nombre || "", autocomplete: "name", id: "nombre" });
-  nom.oninput = () => { rel.nombre = nom.value; guardar(); };
-  const cn = el("div", { className: "campo" }, el("b", {}, el("label", { htmlFor: "nombre", textContent: "Tu nombre *" })), nom); cn.dataset.n = "nombre";
-  app.append(cn);
-  let sec = "";
-  for (const c of cf.campos) {
-    if (c.seccion !== sec) { sec = c.seccion; const h = el("h2", { textContent: sec }); h.dataset.sec = sec; app.append(h); }
-    app.append(campo(c));
-  }
-  const b = el("button", { id: "enviar", textContent: "Enviar relevamiento" }); b.onclick = enviar;
-  app.append(el("p", { id: "error", className: "err", role: "alert" }), b); refrescar(); contar();
+  const app = $("app"), cf = rel.config, secs = [...new Set(cf.campos.map(c => c.seccion))];
+  app.replaceChildren(el("p", { id: "error", className: "err", role: "alert" })); $("tabs").replaceChildren();
+  secs.forEach((nombre, i) => {
+    const p = el("section", { ariaLabel: nombre }); p.dataset.sec = nombre;
+    if (!i) {
+      const nom = el("input", { type: "text", value: rel.nombre || "", autocomplete: "name", id: "nombre" });
+      nom.oninput = () => { rel.nombre = nom.value; guardar(); };
+      const cn = el("div", { className: "campo" }, el("b", {}, el("label", { htmlFor: "nombre", textContent: "Tu nombre *" })), nom); cn.dataset.n = "nombre";
+      p.append(el("h1", { textContent: "Relevamiento Pre-Instalación" }), el("p", { className: "mute", textContent: [cf.cliente, cf.maquina].filter(Boolean).join(" · ") }), cn);
+    }
+    p.append(el("h2", { textContent: nombre }), ...cf.campos.filter(c => c.seccion === nombre).map(campo)); app.append(p);
+    const t = el("button", { type: "button", className: "tab" }, el("span", { textContent: nombre }), el("small")); t.dataset.sec = nombre;
+    t.onclick = () => irA(nombre); $("tabs").append(t);
+  });
+  const ant = el("button", { id: "ant", className: "bor", textContent: "Anterior" }), sig = el("button", { id: "sig", textContent: "Siguiente" }), b = el("button", { id: "enviar", textContent: "Enviar relevamiento" });
+  ant.onclick = () => mover(-1); sig.onclick = () => mover(1); b.onclick = enviar;
+  app.append(el("div", { className: "nav" }, ant, sig, b)); if (!secs.includes(rel.tab)) rel.tab = secs[0];
+  refrescar(); contar(); irA(rel.tab, true);
+}
+const abiertas = () => [...document.querySelectorAll(".tab:not([hidden])")].map(t => t.dataset.sec);
+function mover(d) { const a = abiertas(); irA(a[a.indexOf(rel.tab) + d]); }
+function irA(nombre, sinMover) {
+  if (!nombre) return; rel.tab = nombre; if (!sinMover) guardar(); if (!document.querySelector(".campo.falta")) $("error").textContent = "";
+  document.querySelectorAll("section[data-sec]").forEach(p => p.hidden = p.dataset.sec !== nombre);
+  document.querySelectorAll(".tab").forEach(t => { const es = t.dataset.sec === nombre; if (es) t.setAttribute("aria-current", "true"); else t.removeAttribute("aria-current");
+    if (es) $("tabs").scrollLeft = t.offsetLeft - ($("tabs").clientWidth - t.offsetWidth) / 2; });
+  nav(); if (!sinMover) scrollTo(0, Math.min(scrollY, $("app").offsetTop - $("estado").offsetHeight));
+}
+function nav() {
+  const a = abiertas(), i = a.indexOf(rel.tab), fin = i === a.length - 1;
+  $("tabs").hidden = a.length < 2; $("ant").hidden = i <= 0; $("sig").hidden = fin; $("enviar").hidden = !fin;
 }
 function refrescar() {
   const vs = new Set();
@@ -195,7 +216,7 @@ function refrescar() {
     const c = rel.config.campos.find(x => x.n === d.dataset.n); if (!c) return;
     d.hidden = !visible(c); if (!d.hidden) vs.add(c.seccion);
   });
-  document.querySelectorAll("h2[data-sec]").forEach(h => h.hidden = !vs.has(h.dataset.sec));
+  document.querySelectorAll(".tab").forEach((t, i) => t.hidden = i > 0 && !vs.has(t.dataset.sec)); nav();
 }
 function campo(c) {
   const d = el("div", { className: "campo" }); d.dataset.n = c.n;
@@ -259,9 +280,16 @@ function campo(c) {
 const esArch = t => t === "foto" || t === "video" || t === "archivo", noTiene = c => /^No tiene/.test((rel.resp[c.n] || {}).valor || "");
 const completo = c => c.tipos.every(t => esArch(t) ? noTiene(c) || archivos.some(a => a.campo === c.n && a.tipo === t) : ((rel.resp[c.n] || {}).valor || "").trim());
 function contar() {
-  if (!rel || rel.estado !== "borrador") { $("cuenta").textContent = ""; $("barra").style.width = "0"; return; }
+  if (!rel || rel.estado !== "borrador") { $("cuenta").textContent = ""; $("barra").style.width = "0"; $("tabs").hidden = true; return; }
   const vs = rel.config.campos.filter(c => c.obligatorio && visible(c)), n = vs.filter(completo).length;
   $("cuenta").textContent = n + " de " + vs.length; $("barra").style.width = 100 * n / (vs.length || 1) + "%";
+  document.querySelectorAll(".campo.falta").forEach(d => { const c = rel.config.campos.find(x => x.n === d.dataset.n); if (c ? completo(c) : (rel.nombre || "").trim()) d.classList.remove("falta"); });
+  document.querySelectorAll(".tab").forEach((t, i) => {
+    const m = vs.filter(c => c.seccion === t.dataset.sec), extra = i ? 0 : 1, h = m.filter(completo).length + (extra && (rel.nombre || "").trim() ? 1 : 0), de = m.length + extra;
+    const opc = !de && !rel.config.campos.some(c => c.seccion === t.dataset.sec && completo(c));
+    t.lastChild.textContent = opc ? "opcional" : h === de ? "✓" : h + "/" + de; t.lastChild.setAttribute("aria-label", opc ? "opcional" : h === de ? "completa" : h + " de " + de);
+    t.classList.toggle("lista", h === de && !opc); t.classList.toggle("mal", !!document.querySelector('section[data-sec="' + CSS.escape(t.dataset.sec) + '"] .campo.falta:not([hidden])'));
+  });
 }
 async function enviar() {
   const faltan = []; if (!(rel.nombre || "").trim()) faltan.push("nombre");
@@ -270,8 +298,8 @@ async function enviar() {
   }
   document.querySelectorAll(".campo").forEach(d => d.classList.toggle("falta", faltan.includes(d.dataset.n)));
   if (faltan.length) {
-    $("error").textContent = faltan.length === 1 ? "Falta completar 1 punto, marcado en rojo." : "Faltan completar " + faltan.length + " puntos, marcados en rojo.";
-    document.querySelector(".falta").scrollIntoView({ behavior: "smooth", block: "center" }); return;
+    contar(); $("error").textContent = (faltan.length === 1 ? "Falta completar 1 punto" : "Faltan completar " + faltan.length + " puntos") + ". Las pestañas en rojo tienen algo pendiente.";
+    irA(document.querySelector(".campo.falta").closest("section").dataset.sec); return;
   }
   rel.estado = "pendiente"; rel.cerrado = new Date().toISOString();
   try { await guardar(); } catch (_) { rel.estado = "borrador"; $("error").textContent = "No se pudo guardar en el celular. Revisá si tiene espacio libre."; return; }
@@ -280,7 +308,7 @@ async function enviar() {
 function pintarEnvio(txt, pct) {
   if (rel.estado === "enviado") {
     const b = el("button", { textContent: "Completar otro" });
-    b.onclick = async () => { Object.assign(rel, { sub: uid(), resp: {}, estado: "borrador" }); archivos = []; await guardar(); pintar(); };
+    b.onclick = async () => { Object.assign(rel, { sub: uid(), resp: {}, estado: "borrador", tab: "" }); archivos = []; await guardar(); pintar(); scrollTo(0, 0); };
     return mensaje("Relevamiento enviado", "Ya recibimos las respuestas y los archivos. Podés cerrar esta página.", el("p", {}, b));
   }
   const b = el("button", { textContent: "Intentar ahora", disabled: sincronizando }); b.onclick = sincronizar;
