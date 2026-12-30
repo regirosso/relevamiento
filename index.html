@@ -16,7 +16,7 @@ h1{font-size:28px;font-weight:900;line-height:1.12;margin:0 0 6px;color:var(--de
 h2{font-size:21px;font-weight:900;line-height:1.2;margin:36px 0 12px;color:var(--ok)}
 p{margin:4px 0}.mute{color:var(--mute);font-size:15.5px}
 #estado{padding:11px 16px;background:#fff;border-bottom:1px solid var(--line);font-size:15px;position:sticky;top:0;z-index:2}
-#estado>div{max-width:608px;margin:0 auto;display:flex;gap:12px;justify-content:space-between;align-items:baseline}
+#estado>div:first-child{max-width:608px;margin:0 auto;display:flex;gap:12px;justify-content:space-between;align-items:baseline}
 #cuenta{font-weight:700;white-space:nowrap;color:var(--deep);font-variant-numeric:tabular-nums}
 #barra{position:absolute;left:0;bottom:-2px;height:4px;width:0;background:var(--sol);transition:width .25s}
 .campo{background:#fff;padding:18px 16px;border:1px solid var(--line);border-radius:10px;margin-top:10px}
@@ -34,10 +34,14 @@ input::placeholder{color:#5d7472}
 .arch img{width:64px;height:64px;object-fit:cover;border-radius:6px}.ej{max-width:100%;border-radius:8px;margin-top:10px}
 button{font:inherit;font-weight:700;min-height:52px;padding:10px 20px;border-radius:8px;border:0;background:var(--ok);color:#fff;cursor:pointer}
 button:disabled{opacity:.6}button.sec{background:none;color:var(--bad);padding:8px}.nav{display:flex;gap:10px;margin-top:20px}.nav button{flex:1;font-size:18px}button.bor{background:#fff;color:#14703a;border:1.5px solid var(--ok)}
-#estado #tabs{display:flex;gap:4px;max-width:640px;margin:8px auto -11px;overflow-x:auto;scrollbar-width:none;position:relative}#tabs::-webkit-scrollbar{display:none}
-.tab{flex:none;display:flex;gap:7px;align-items:center;min-height:46px;padding:6px 11px;background:none;color:var(--mute);border-radius:0;border-bottom:4px solid transparent;font-size:15.5px;white-space:nowrap}
-.tab small{font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}.tab[aria-current]{color:var(--deep);border-color:var(--ok)}.tab.lista small{color:var(--ok);font-weight:900}.tab.mal,.tab.mal small{color:var(--bad)}
-.tab:focus-visible{outline-offset:-3px}h1+.mute{margin-bottom:18px}#error:empty{display:none}#error{margin-bottom:14px;font-weight:700}section>h2:first-child{margin-top:4px}
+#tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:6px;max-width:608px;margin:21px auto 0;max-height:calc(100vh - 150px);overflow-y:auto}
+.tab{display:flex;gap:6px;align-items:center;justify-content:space-between;text-align:left;min-height:46px;padding:5px 10px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:8px;font-size:14.5px;line-height:1.15}
+.tab small{font-size:12.5px;font-weight:500;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}.tab.lista small{color:var(--ok);font-weight:900;font-size:15px}
+.tab.mal{border-color:var(--bad)}.tab.mal,.tab.mal small{color:var(--bad)}.tab[aria-current]{background:var(--deep);border-color:var(--deep)}.tab[aria-current],.tab[aria-current] small{color:#fff}
+#aca{display:flex;gap:12px;justify-content:space-between;align-items:center;width:calc(100% + 32px);margin:11px -16px -11px;padding:0 max(16px,calc(50vw - 304px));background:var(--deep);color:#fff;min-height:46px;border-radius:0;text-align:left;font-size:15.5px;line-height:1.2}
+#aca span{font-weight:500;font-size:14.5px;white-space:nowrap}#aca span::after{content:"";display:inline-block;width:8px;height:8px;margin:0 2px 3px 9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+#aca[aria-expanded=true] span::after{transform:rotate(225deg);margin-bottom:-2px}#aca:focus-visible{outline-offset:-4px}
+h1+.mute{margin-bottom:18px}#error:empty{display:none}#error{margin-bottom:14px;font-weight:700}section>h2:first-child{margin-top:4px}
 main p:has(>button){margin-top:18px}progress{width:100%;height:14px;accent-color:var(--ok);margin:18px 0}
 @media(prefers-reduced-motion:reduce){#barra{transition:none}}
 </style></head><body>
@@ -122,7 +126,7 @@ main p:has(>button){margin-top:18px}progress{width:100%;height:14px;accent-color
 <path d="M120.9,161.8c1-0.1,1.9-0.2,2.9-0.2c1.1,0,2.1,0.1,3.1,0.2c-1-0.1-2.1-0.2-3.1-0.2
 	C122.8,161.6,121.9,161.7,120.9,161.8"/>
 </svg></div></header>
-<div id="estado"><div><span id="aviso" role="status">Cargando…</span><span id="cuenta"></span></div><nav id="tabs" aria-label="Secciones" hidden></nav><i id="barra"></i></div><main id="app"></main>
+<div id="estado"><div><span id="aviso" role="status">Cargando…</span><span id="cuenta"></span></div><i id="barra"></i><button type="button" id="aca" aria-controls="tabs" aria-expanded="false" hidden><b></b><span></span></button><nav id="tabs" aria-label="Secciones" hidden></nav></div><main id="app"></main>
 <script src="config.js"></script>
 <script>
 "use strict";
@@ -202,13 +206,18 @@ function mover(d) { const a = abiertas(); irA(a[a.indexOf(rel.tab) + d]); }
 function irA(nombre, sinMover) {
   if (!nombre) return; rel.tab = nombre; if (!sinMover) guardar(); if (!document.querySelector(".campo.falta")) $("error").textContent = "";
   document.querySelectorAll("section[data-sec]").forEach(p => p.hidden = p.dataset.sec !== nombre);
-  document.querySelectorAll(".tab").forEach(t => { const es = t.dataset.sec === nombre; if (es) t.setAttribute("aria-current", "true"); else t.removeAttribute("aria-current");
-    if (es) $("tabs").scrollLeft = t.offsetLeft - ($("tabs").clientWidth - t.offsetWidth) / 2; });
-  nav(); if (!sinMover) scrollTo(0, Math.min(scrollY, $("app").offsetTop - $("estado").offsetHeight));
+  document.querySelectorAll(".tab").forEach(t => { const es = t.dataset.sec === nombre; if (es) t.setAttribute("aria-current", "true"); else t.removeAttribute("aria-current"); });
+  nav(); $("aca").firstChild.textContent = nombre; grilla(!!sinMover); if (!sinMover) arriba();
 }
+const arriba = () => scrollTo(0, Math.min(scrollY, document.querySelector("header").offsetHeight));
+function grilla(abierta) {
+  const varias = abiertas().length > 1; $("aca").hidden = !varias; $("tabs").hidden = !(varias && abierta);
+  $("aca").setAttribute("aria-expanded", !!abierta); $("aca").lastChild.textContent = abierta ? "Ocultar secciones" : "Ver secciones";
+}
+$("aca").onclick = () => grilla($("tabs").hidden);
 function nav() {
   const a = abiertas(), i = a.indexOf(rel.tab), fin = i === a.length - 1;
-  $("tabs").hidden = a.length < 2; $("ant").hidden = i <= 0; $("sig").hidden = fin; $("enviar").hidden = !fin;
+  $("ant").hidden = i <= 0; $("sig").hidden = fin; $("enviar").hidden = !fin;
 }
 function refrescar() {
   const vs = new Set();
@@ -280,7 +289,7 @@ function campo(c) {
 const esArch = t => t === "foto" || t === "video" || t === "archivo", noTiene = c => /^No tiene/.test((rel.resp[c.n] || {}).valor || "");
 const completo = c => c.tipos.every(t => esArch(t) ? noTiene(c) || archivos.some(a => a.campo === c.n && a.tipo === t) : ((rel.resp[c.n] || {}).valor || "").trim());
 function contar() {
-  if (!rel || rel.estado !== "borrador") { $("cuenta").textContent = ""; $("barra").style.width = "0"; $("tabs").hidden = true; return; }
+  if (!rel || rel.estado !== "borrador") { $("cuenta").textContent = ""; $("barra").style.width = "0"; $("tabs").hidden = $("aca").hidden = true; return; }
   const vs = rel.config.campos.filter(c => c.obligatorio && visible(c)), n = vs.filter(completo).length;
   $("cuenta").textContent = n + " de " + vs.length; $("barra").style.width = 100 * n / (vs.length || 1) + "%";
   document.querySelectorAll(".campo.falta").forEach(d => { const c = rel.config.campos.find(x => x.n === d.dataset.n); if (c ? completo(c) : (rel.nombre || "").trim()) d.classList.remove("falta"); });
@@ -299,7 +308,7 @@ async function enviar() {
   document.querySelectorAll(".campo").forEach(d => d.classList.toggle("falta", faltan.includes(d.dataset.n)));
   if (faltan.length) {
     contar(); $("error").textContent = (faltan.length === 1 ? "Falta completar 1 punto" : "Faltan completar " + faltan.length + " puntos") + ". Las pestañas en rojo tienen algo pendiente.";
-    irA(document.querySelector(".campo.falta").closest("section").dataset.sec); return;
+    irA(document.querySelector(".campo.falta").closest("section").dataset.sec); grilla(true); return;
   }
   rel.estado = "pendiente"; rel.cerrado = new Date().toISOString();
   try { await guardar(); } catch (_) { rel.estado = "borrador"; $("error").textContent = "No se pudo guardar en el celular. Revisá si tiene espacio libre."; return; }
